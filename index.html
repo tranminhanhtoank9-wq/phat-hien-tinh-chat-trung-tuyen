@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Khám Phá Tính Chất Ba Đường Trung Tuyến</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- KaTeX for Math -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #f0fdfa; color: #1e293b; touch-action: manipulation; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid rgba(255,255,255,0.2); }
+        
+        .blank-drop { display: inline-block; min-width: 100px; height: 36px; border-bottom: 2px dashed #0d9488; text-align: center; vertical-align: middle; padding: 0 10px; color: #0d9488; font-weight: bold; cursor: pointer; transition: all 0.3s; background-color: #f0fdfa; border-radius: 6px; margin: 0 5px; }
+        .blank-drop:hover { background-color: #ccfbf1; }
+        .word-btn { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+        .word-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .word-used { opacity: 0.4; pointer-events: none; }
+        
+        .draggable-point { cursor: grab; fill: #0f172a; transition: fill 0.2s, r 0.2s; }
+        .draggable-point:hover { fill: #f43f5e; r: 12; }
+        .draggable-point:active { cursor: grabbing; }
+        
+        .pulse-point { animation: pulse-point 2s infinite alternate; transform-origin: center; }
+        @keyframes pulse-point { 0% { r: 5; } 100% { r: 8; fill: #f43f5e; } }
+
+        /* Halo effect so text is readable over lines */
+        .svg-text-halo {
+            text-shadow: 2px 2px 0 #f8fafc, -2px -2px 0 #f8fafc, 2px -2px 0 #f8fafc, -2px 2px 0 #f8fafc, 0 2px 0 #f8fafc, 0 -2px 0 #f8fafc, 2px 0 0 #f8fafc, -2px 0 0 #f8fafc;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 lg:p-6">
+
+    <!-- Screen 1: Login -->
+    <div id="login-screen" class="glass-card rounded-3xl p-8 max-w-md w-full text-center shadow-xl">
+        <div class="mb-6 text-teal-600 text-6xl"><i class="fa-solid fa-compass-drafting"></i></div>
+        <h1 class="text-3xl font-extrabold text-teal-700 mb-2">Truy Tìm Trọng Tâm</h1>
+        <p class="text-slate-500 mb-6 font-semibold">Khám phá bí ẩn ba đường trung tuyến</p>
+        
+        <p class="text-sm text-slate-600 mb-6 text-left">
+            Chào mừng bạn! Hôm nay chúng ta sẽ cùng thực hành trực tiếp trên mô hình lưới ô vuông. Bằng cách quan sát số liệu, bạn hãy tự mình tìm ra tính chất kì diệu của ba đường trung tuyến nhé!
+        </p>
+
+        <input type="text" id="student-name" placeholder="Nhập tên của bạn (không bắt buộc)..." class="w-full px-4 py-3 rounded-xl border-2 border-teal-200 focus:border-teal-500 focus:outline-none mb-6 text-lg text-center font-semibold text-teal-800">
+        
+        <button onclick="startGame()" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition duration-200 text-lg">
+            Bắt đầu trải nghiệm <i class="fa-solid fa-play ml-2"></i>
+        </button>
+    </div>
+
+    <!-- Screen 2: Main Activity -->
+    <div id="game-screen" class="hidden glass-card rounded-3xl p-4 lg:p-6 w-full max-w-6xl flex flex-col lg:flex-row gap-6 shadow-xl">
+        
+        <!-- Left Column: Interactive Model & Dashboard -->
+        <div class="w-full lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 pb-4 lg:pb-0 lg:pr-6">
+            
+            <div class="w-full flex justify-between items-center mb-4">
+                <div class="bg-teal-100 text-teal-800 px-4 py-1 rounded-full font-bold text-sm shadow-sm">
+                    <i class="fa-solid fa-user-graduate mr-2"></i><span id="display-name">Học sinh</span>
+                </div>
+                <div class="bg-rose-100 text-rose-800 px-4 py-1 rounded-full font-bold text-sm flex items-center shadow-sm">
+                    <i class="fa-solid fa-clock mr-2 animate-pulse"></i><span id="timer">06:00</span>
+                </div>
+            </div>
+
+            <!-- Live Dashboard -->
+            <div class="w-full bg-white rounded-xl p-3 mb-4 border border-slate-200 shadow-sm">
+                <p class="text-sm font-bold text-slate-700 mb-3 text-center uppercase tracking-wide"><i class="fa-solid fa-satellite-dish mr-1 text-teal-500"></i> Bảng Thu Thập Số Liệu Trực Tiếp</p>
+                
+                <!-- Lengths -->
+                <div class="grid grid-cols-3 gap-2 text-center items-center mb-3">
+                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                        <p class="text-[10px] text-slate-500 font-bold mb-1">ĐỘ DÀI AG</p>
+                        <p class="text-sm font-bold text-slate-800" id="val-ag">0.0</p>
+                    </div>
+                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                        <p class="text-[10px] text-slate-500 font-bold mb-1">ĐỘ DÀI GM</p>
+                        <p class="text-sm font-bold text-slate-800" id="val-gm">0.0</p>
+                    </div>
+                    <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                        <p class="text-[10px] text-slate-500 font-bold mb-1">ĐỘ DÀI AM</p>
+                        <p class="text-sm font-bold text-slate-800" id="val-am">0.0</p>
+                    </div>
+                </div>
+
+                <!-- Ratios -->
+                <div class="grid grid-cols-3 gap-2 text-center items-center">
+                    <div class="p-2 bg-rose-50 rounded-lg border border-rose-100">
+                        <p class="text-[10px] text-rose-500 font-bold mb-1">TỈ SỐ AG / AM</p>
+                        <p class="text-lg font-black text-rose-600" id="val-ratio-agam">0.0</p>
+                    </div>
+                    <div class="p-2 bg-blue-50 rounded-lg border border-blue-100">
+                        <p class="text-[10px] text-blue-500 font-bold mb-1">TỈ SỐ GM / AM</p>
+                        <p class="text-lg font-black text-blue-600" id="val-ratio-gmam">0.0</p>
+                    </div>
+                    <div class="p-2 bg-amber-50 rounded-lg border border-amber-100">
+                        <p class="text-[10px] text-amber-600 font-bold mb-1">TỈ SỐ AG / GM</p>
+                        <p class="text-lg font-black text-amber-600" id="val-ratio-aggm">0.0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SVG Interactive Triangle with Grid -->
+            <div class="relative w-full aspect-square bg-slate-50 rounded-2xl border-2 border-slate-300 flex items-center justify-center overflow-hidden touch-none shadow-inner" id="svg-container">
+                <svg id="interactive-svg" viewBox="0 0 400 400" class="w-full h-full overflow-visible">
+                    <!-- Grid Definition -->
+                    <defs>
+                        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+                        </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#grid)" />
+
+                    <!-- Triangle Edges -->
+                    <polygon id="poly-abc" points="" fill="rgba(224, 242, 254, 0.7)" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+                    
+                    <!-- Medians -->
+                    <line id="line-am" x1="0" y1="0" x2="0" y2="0" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+                    <line id="line-bn" x1="0" y1="0" x2="0" y2="0" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+                    <line id="line-cp" x1="0" y1="0" x2="0" y2="0" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+                    
+                    <!-- Highlighted Median AM -->
+                    <line id="line-ag" x1="0" y1="0" x2="0" y2="0" stroke="#f43f5e" stroke-width="4"/>
+
+                    <!-- Midpoints -->
+                    <circle id="pt-m" cx="0" cy="0" r="4" fill="#64748b"/>
+                    <circle id="pt-n" cx="0" cy="0" r="4" fill="#64748b"/>
+                    <circle id="pt-p" cx="0" cy="0" r="4" fill="#64748b"/>
+
+                    <!-- Centroid G -->
+                    <circle id="pt-g" cx="0" cy="0" r="6" fill="#f59e0b" class="pulse-point"/>
+                    <text id="lbl-g" x="0" y="0" font-weight="bold" font-size="16" fill="#d97706">G</text>
+                    <text id="lbl-m" x="0" y="0" font-weight="bold" font-size="14" fill="#64748b">M</text>
+
+                    <!-- Draggable Vertices -->
+                    <circle id="pt-a" class="draggable-point" cx="200" cy="80" r="10"/>
+                    <text id="lbl-a" x="0" y="0" font-weight="bold" font-size="18" fill="#0f172a">A</text>
+                    
+                    <circle id="pt-b" class="draggable-point" cx="80" cy="320" r="10"/>
+                    <text id="lbl-b" x="0" y="0" font-weight="bold" font-size="18" fill="#0f172a">B</text>
+                    
+                    <circle id="pt-c" class="draggable-point" cx="320" cy="240" r="10"/>
+                    <text id="lbl-c" x="0" y="0" font-weight="bold" font-size="18" fill="#0f172a">C</text>
+
+                    <!-- Length Labels on Canvas -->
+                    <text id="lbl-len-ag" class="svg-text-halo" fill="#e11d48" font-size="12" font-weight="bold" text-anchor="middle">0</text>
+                    <text id="lbl-len-gm" class="svg-text-halo" fill="#475569" font-size="12" font-weight="bold" text-anchor="middle">0</text>
+                </svg>
+            </div>
+            
+        </div>
+
+        <!-- Right Column: Interactive Questions -->
+        <div class="w-full lg:w-1/2 flex flex-col justify-between">
+            <div>
+                <h2 class="text-xl font-bold text-teal-700 mb-4 border-b-2 border-teal-100 pb-2">Nhiệm vụ của bạn</h2>
+                
+                <!-- Guiding / Observation Section -->
+                <div class="mb-4 bg-indigo-50 p-4 rounded-xl border border-indigo-200 shadow-sm">
+                    <p class="text-sm font-bold mb-2 text-indigo-800"><i class="fa-solid fa-magnifying-glass mr-2"></i>Hướng dẫn tự khám phá:</p>
+                    <ul class="list-disc pl-5 text-sm space-y-2 text-slate-700">
+                        <li>Kéo thả tự do các đỉnh <span class="font-bold">A, B, C</span> và chú ý vào <b>Bảng thu thập số liệu</b>.</li>
+                        <li>Dù độ dài các đoạn thẳng biến đổi liên tục thành những con số "xấu xí" vô hạn, nhưng các <b>tỉ số</b> bên dưới thì sao? Chúng có thay đổi không?</li>
+                        <li>Các tỉ số thập phân bạn vừa thấy (0.666..., 0.333...) làm bạn liên tưởng đến những <b>phân số</b> nào? Đừng quên quan sát thêm vị trí điểm G nhé.</li>
+                    </ul>
+                </div>
+
+                <!-- Fill in the blank sentence -->
+                <p class="text-base text-slate-800 leading-relaxed font-bold mt-6 mb-3">
+                    Dựa vào những gì tự quan sát được, em hãy hoàn thiện định lí sau:
+                </p>
+                
+                <div class="bg-white p-5 lg:p-6 rounded-2xl border-2 border-slate-200 shadow-inner text-base lg:text-lg leading-loose text-justify mb-6">
+                    Ba đường trung tuyến của một tam giác cùng đi qua <span class="blank-drop" id="blank-1" onclick="returnWord(1)">1</span>. 
+                    Điểm đó cách đều mỗi <span class="blank-drop" id="blank-2" onclick="returnWord(2)">2</span> 
+                    một khoảng bằng <span class="blank-drop font-math px-2" id="blank-3" onclick="returnWord(3)">3</span> 
+                    độ dài đường trung tuyến đi qua đỉnh ấy. Điểm giao nhau này còn được gọi là 
+                    <span class="blank-drop" id="blank-4" onclick="returnWord(4)">4</span> của tam giác.<br>
+                    <span class="text-rose-600 font-bold mt-2 inline-block">Chú ý: Trong một tam giác có tối đa <span class="blank-drop !border-rose-400 !text-rose-600" id="blank-5" onclick="returnWord(5)">5</span> đường trung tuyến.</span>
+                </div>
+
+                <!-- Word Bank -->
+                <div class="flex flex-wrap gap-2 justify-center" id="word-bank">
+                    <!-- Buttons injected by JS -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex mt-8">
+                <button onclick="checkAnswer()" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-4 rounded-xl shadow-lg transition duration-200 text-lg">
+                    Kiểm tra đáp án <i class="fa-solid fa-check-double ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Success / Ghi bài Modal (>= 50%) -->
+    <div id="success-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-6 lg:p-8 max-w-3xl w-full shadow-2xl transform scale-95 transition-transform duration-300 my-auto">
+            <div class="text-teal-500 text-6xl mb-4 text-center"><i class="fa-solid fa-book-journal-whills"></i></div>
+            <h3 class="text-3xl font-extrabold text-teal-600 mb-1 text-center">Khám phá thành công!</h3>
+            <p class="text-slate-600 mb-6 font-semibold text-lg text-center" id="success-message">Bạn đã trả lời đúng X/5 chỗ trống.</p>
+            
+            <div class="bg-teal-50/50 border-2 border-teal-200 p-4 lg:p-6 rounded-2xl text-left mb-6 shadow-inner">
+                <h4 class="font-bold text-teal-800 border-b-2 border-teal-200 pb-2 mb-4 text-xl uppercase tracking-wide">
+                    <i class="fa-solid fa-pen-clip mr-2"></i>Hãy ghi bài vào vở nhé!
+                </h4>
+                
+                <div class="flex flex-col md:flex-row gap-6 items-start">
+                    <!-- Text Info -->
+                    <div class="w-full md:w-1/2">
+                        <p class="font-bold text-slate-800 mb-2 underline decoration-teal-300 decoration-4 underline-offset-4">1. Định lí:</p>
+                        <p class="text-slate-700 leading-relaxed text-sm lg:text-base bg-white p-3 rounded-xl shadow-sm border border-slate-200 mb-4">
+                            Ba đường trung tuyến của một tam giác cùng đi qua <b>một điểm</b>. Điểm đó cách mỗi đỉnh một khoảng bằng <b>\(\frac{2}{3}\)</b> độ dài đường trung tuyến đi qua đỉnh ấy.
+                        </p>
+                        
+                        <p class="font-bold text-slate-800 mb-2 underline decoration-teal-300 decoration-4 underline-offset-4">2. Tính chất (Ví dụ):</p>
+                        <div class="text-slate-700 text-sm lg:text-base bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+                            Với \(G\) là <b>trọng tâm</b> của \(\Delta ABC\), ta luôn có các tỉ lệ:
+                            <div class="text-center mt-3 text-xl text-rose-600 font-bold overflow-x-auto">
+                                \[\frac{AG}{AM} = \frac{BG}{BN} = \frac{CG}{CP} = \frac{2}{3}\]
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Static Image -->
+                    <div class="w-full md:w-1/2 flex flex-col justify-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm relative">
+                        <svg viewBox="0 0 200 180" class="w-full max-w-[250px] mx-auto">
+                            <polygon points="100,20 20,150 180,150" fill="#f0fdfa" stroke="#0f172a" stroke-width="2"/>
+                            <line x1="100" y1="20" x2="100" y2="150" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3"/>
+                            <line x1="20" y1="150" x2="140" y2="85" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3"/>
+                            <line x1="180" y1="150" x2="60" y2="85" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3"/>
+                            <circle cx="100" cy="106.67" r="4" fill="#f43f5e"/>
+                            <text x="110" y="102" font-size="14" font-weight="bold" fill="#f43f5e">G</text>
+                            <text x="100" y="12" font-size="14" font-weight="bold" text-anchor="middle">A</text>
+                            <text x="10" y="155" font-size="14" font-weight="bold">B</text>
+                            <text x="185" y="155" font-size="14" font-weight="bold">C</text>
+                            <text x="100" y="165" font-size="12" font-weight="bold" fill="#64748b" text-anchor="middle">M</text>
+                            <text x="150" y="80" font-size="12" font-weight="bold" fill="#64748b">N</text>
+                            <text x="45" y="80" font-size="12" font-weight="bold" fill="#64748b">P</text>
+                        </svg>
+                        
+                        <div class="mt-4 bg-rose-50 border border-rose-200 p-3 rounded-lg flex items-start gap-2">
+                            <i class="fa-solid fa-lightbulb text-rose-500 mt-1 text-sm"></i>
+                            <p class="text-sm text-rose-800 font-bold">Chú ý: Mỗi tam giác có tối đa <span class="text-rose-600">ba</span> đường trung tuyến.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-lg">Hoàn tất & Chơi lại</button>
+        </div>
+    </div>
+
+    <!-- Fail Modal (< 50%) -->
+    <div id="fail-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl transform scale-95 transition-transform duration-300 text-center">
+            <div class="text-rose-500 text-6xl mb-4"><i class="fa-solid fa-rotate-right"></i></div>
+            <h3 class="text-2xl font-bold text-slate-800 mb-3">Chưa chính xác</h3>
+            <p class="text-slate-600 mb-6 text-lg" id="fail-message">Bạn trả lời đúng X/5 chỗ trống.<br>Hãy tự tin thử lại lần nữa nhé!</p>
+            <button onclick="closeModal('fail-modal')" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-lg">Thử lại ngay</button>
+        </div>
+    </div>
+
+    <!-- Timeout Modal -->
+    <div id="timeout-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl transform scale-95 transition-transform duration-300 text-center">
+            <div class="text-slate-500 text-6xl mb-4"><i class="fa-regular fa-hourglass-half"></i></div>
+            <h3 class="text-2xl font-bold text-slate-800 mb-3">Hết giờ rồi!</h3>
+            <p class="text-slate-600 mb-6">Tốc độ sẽ cải thiện dần khi bạn quen với kiến thức. Hãy thử sức lại nhé!</p>
+            <button onclick="location.reload()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-lg transition text-lg">Làm lại bài</button>
+        </div>
+    </div>
+
+    <script>
+        // Init KaTeX
+        document.addEventListener("DOMContentLoaded", function() {
+            if (typeof renderMathInElement === "function") {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: "\\[", right: "\\]", display: true},
+                        {left: "\\(", right: "\\)", display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+            initInteractiveSVG();
+        });
+
+        // ---------------- GAME STATE ----------------
+        const CORRECT_ANSWERS = {
+            1: "một điểm",
+            2: "đỉnh",
+            3: "2/3",
+            4: "trọng tâm",
+            5: "ba"
+        };
+        
+        const WORD_BANK = [
+            "trọng tâm", "đỉnh", "cạnh", 
+            "một điểm", "trực tâm", "1/3", "2/3", "1/2", "ba", "hai", "một"
+        ];
+
+        let currentBlanks = { 1: null, 2: null, 3: null, 4: null, 5: null };
+        let timerInterval;
+        let timeLeft = 360; // 6 minutes
+
+        // ---------------- WORD BANK LOGIC ----------------
+        function initWordBank() {
+            const bank = document.getElementById('word-bank');
+            bank.innerHTML = '';
+            
+            const shuffledWords = [...WORD_BANK].sort(() => Math.random() - 0.5);
+
+            shuffledWords.forEach((word, index) => {
+                const btn = document.createElement('button');
+                btn.id = `word-${index}`;
+                btn.className = "word-btn bg-white border-2 border-teal-500 text-teal-700 px-4 py-2 rounded-xl font-bold shadow-sm hover:bg-teal-50 text-sm md:text-base";
+                
+                // Use KaTeX for fractions
+                if(word.includes("/")) {
+                    btn.innerHTML = `\\(\\frac{${word.split('/')[0]}}{${word.split('/')[1]}}\\)`;
+                    btn.dataset.plainWord = word;
+                } else {
+                    btn.innerText = word;
+                    btn.dataset.plainWord = word;
+                }
+                
+                btn.onclick = () => selectWord(btn.dataset.plainWord, btn.id, btn.innerHTML);
+                bank.appendChild(btn);
+            });
+
+            // Re-render KaTeX in word bank
+            if (typeof renderMathInElement === "function") {
+                renderMathInElement(document.getElementById('word-bank'), {
+                    delimiters: [ {left: "\\(", right: "\\)", display: false} ]
+                });
+            }
+        }
+
+        function startGame() {
+            let nameInput = document.getElementById('student-name').value.trim();
+            if (!nameInput) {
+                nameInput = "Học sinh";
+            }
+
+            document.getElementById('display-name').innerText = nameInput;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            
+            initWordBank();
+            startTimer();
+            updateGeometry(); 
+        }
+
+        function startTimer() {
+            const timerDisplay = document.getElementById('timer');
+            timerInterval = setInterval(() => {
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    openModal('timeout-modal');
+                    return;
+                }
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                const seconds = (timeLeft % 60).toString().padStart(2, '0');
+                timerDisplay.innerText = `${minutes}:${seconds}`;
+
+                if(timeLeft <= 60) {
+                    timerDisplay.parentElement.classList.remove('bg-rose-100', 'text-rose-800');
+                    timerDisplay.parentElement.classList.add('bg-red-500', 'text-white');
+                }
+            }, 1000);
+        }
+
+        function selectWord(plainWord, btnId, htmlContent) {
+            let targetBlank = null;
+            for (let i = 1; i <= 5; i++) {
+                if (!currentBlanks[i]) {
+                    targetBlank = i;
+                    break;
+                }
+            }
+
+            if (targetBlank !== null) {
+                currentBlanks[targetBlank] = { word: plainWord, sourceBtn: btnId, html: htmlContent };
+                const blankEl = document.getElementById(`blank-${targetBlank}`);
+                blankEl.innerHTML = htmlContent;
+                
+                blankEl.classList.remove('border-dashed', 'text-teal-800', 'text-rose-600', 'border-rose-400');
+                blankEl.classList.add('border-solid', 'bg-teal-100', 'text-teal-900');
+
+                const btn = document.getElementById(btnId);
+                btn.classList.add('word-used');
+            }
+        }
+
+        function returnWord(blankId) {
+            const blankData = currentBlanks[blankId];
+            if (blankData) {
+                const btn = document.getElementById(blankData.sourceBtn);
+                btn.classList.remove('word-used');
+
+                currentBlanks[blankId] = null;
+                const blankEl = document.getElementById(`blank-${blankId}`);
+                blankEl.innerText = blankId;
+                blankEl.classList.add('border-dashed');
+                blankEl.classList.remove('border-solid', 'bg-teal-100', 'text-teal-900');
+                
+                if(blankId === 5) {
+                    blankEl.classList.add('border-rose-400', 'text-rose-600');
+                } else {
+                    blankEl.classList.add('text-teal-800');
+                }
+            }
+        }
+
+        function checkAnswer() {
+            let filledCount = 0;
+            for (let i = 1; i <= 5; i++) {
+                if (currentBlanks[i]) filledCount++;
+            }
+            
+            if(filledCount < 5) {
+                alert("Bạn cần điền đầy đủ tất cả các ô trống trước khi kiểm tra nhé!");
+                return;
+            }
+
+            let correctCount = 0;
+            for (let i = 1; i <= 5; i++) {
+                if (currentBlanks[i].word === CORRECT_ANSWERS[i]) {
+                    correctCount++;
+                }
+            }
+
+            let percentage = (correctCount / 5) * 100;
+
+            if (percentage >= 50) {
+                clearInterval(timerInterval);
+                document.getElementById('success-message').innerText = `Tuyệt vời! Bạn đã trả lời đúng ${correctCount}/5 chỗ trống.`;
+                openModal('success-modal');
+                // Re-render math inside modal
+                if (typeof renderMathInElement === "function") {
+                    renderMathInElement(document.getElementById('success-modal'), {
+                        delimiters: [ 
+                            {left: "\\(", right: "\\)", display: false},
+                            {left: "\\[", right: "\\]", display: true}
+                        ]
+                    });
+                }
+            } else {
+                document.getElementById('fail-message').innerHTML = `Bạn trả lời đúng ${correctCount}/5 chỗ trống (dưới 50%).<br>Hãy tự tin thử lại lần nữa nhé!`;
+                openModal('fail-modal');
+            }
+        }
+
+        // ---------------- MODAL LOGIC ----------------
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.children[0].classList.remove('scale-95');
+                modal.children[0].classList.add('scale-100');
+            }, 10);
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('opacity-0');
+            modal.children[0].classList.remove('scale-100');
+            modal.children[0].classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        // ---------------- INTERACTIVE SVG LOGIC ----------------
+        const GRID_SIZE = 40;
+        
+        // Cố định toạ độ ban đầu (Tam giác thường)
+        // A(200, 40), B(80, 320), C(320, 240) -> M(200, 280)
+        // Đường trung tuyến AM nằm thẳng đứng, chiếm 6 ô vuông. AG chiếm đúng 4 ô vuông.
+        const points = {
+            a: { x: 200, y: 40 },
+            b: { x: 80,  y: 320 },
+            c: { x: 320, y: 240 }
+        };
+        
+        let activePoint = null;
+        let svgCTM;
+
+        function initInteractiveSVG() {
+            const svg = document.getElementById('interactive-svg');
+            const ptA = document.getElementById('pt-a');
+            const ptB = document.getElementById('pt-b');
+            const ptC = document.getElementById('pt-c');
+
+            const startDrag = (id) => (e) => {
+                e.preventDefault();
+                activePoint = id;
+                svgCTM = svg.getScreenCTM();
+            };
+
+            ptA.addEventListener('mousedown', startDrag('a'));
+            ptB.addEventListener('mousedown', startDrag('b'));
+            ptC.addEventListener('mousedown', startDrag('c'));
+            ptA.addEventListener('touchstart', startDrag('a'));
+            ptB.addEventListener('touchstart', startDrag('b'));
+            ptC.addEventListener('touchstart', startDrag('c'));
+
+            window.addEventListener('mousemove', drag);
+            window.addEventListener('touchmove', drag, {passive: false});
+
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('touchend', endDrag);
+
+            updateGeometry();
+        }
+
+        function drag(e) {
+            if (!activePoint) return;
+            e.preventDefault();
+            const svg = document.getElementById('interactive-svg');
+            
+            let clientX = e.clientX;
+            let clientY = e.clientY;
+
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+
+            let pt = svg.createSVGPoint();
+            pt.x = clientX;
+            pt.y = clientY;
+            let svgP = pt.matrixTransform(svgCTM.inverse());
+
+            // Snap to grid logic - Bắt dính vào các mắt lưới để số liệu luôn đẹp
+            let snappedX = Math.round(svgP.x / GRID_SIZE) * GRID_SIZE;
+            let snappedY = Math.round(svgP.y / GRID_SIZE) * GRID_SIZE;
+
+            // Bounded inside SVG
+            snappedX = Math.max(40, Math.min(360, snappedX));
+            snappedY = Math.max(40, Math.min(360, snappedY));
+
+            points[activePoint].x = snappedX;
+            points[activePoint].y = snappedY;
+
+            updateGeometry();
+        }
+
+        function endDrag() {
+            activePoint = null;
+        }
+
+        // Tạo số liệu thập phân "vô hạn" ảo để HS thấy sự kì diệu của tỉ số cố định
+        function formatMessyDecimal(value) {
+            if(value === 0) return "0.0";
+            // Nhân với 1 hằng số lẻ để sinh ra số thập phân dài ngoằng (mô phỏng số vô hạn không tuần hoàn)
+            const messyVal = value * 0.1379;
+            return messyVal.toFixed(3) + "...";
+        }
+
+        function updateGeometry() {
+            const A = points.a;
+            const B = points.b;
+            const C = points.c;
+
+            // Cập nhật vị trí các đỉnh
+            document.getElementById('pt-a').setAttribute('cx', A.x);
+            document.getElementById('pt-a').setAttribute('cy', A.y);
+            document.getElementById('pt-b').setAttribute('cx', B.x);
+            document.getElementById('pt-b').setAttribute('cy', B.y);
+            document.getElementById('pt-c').setAttribute('cx', C.x);
+            document.getElementById('pt-c').setAttribute('cy', C.y);
+
+            // Labels A, B, C
+            document.getElementById('lbl-a').setAttribute('x', A.x);
+            document.getElementById('lbl-a').setAttribute('y', A.y - 15);
+            document.getElementById('lbl-b').setAttribute('x', B.x - 15);
+            document.getElementById('lbl-b').setAttribute('y', B.y + 15);
+            document.getElementById('lbl-c').setAttribute('x', C.x + 15);
+            document.getElementById('lbl-c').setAttribute('y', C.y + 15);
+
+            // Cập nhật hình đa giác
+            document.getElementById('poly-abc').setAttribute('points', `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}`);
+
+            // Tìm trung điểm
+            const M = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+            const N = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
+            const P = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+
+            document.getElementById('pt-m').setAttribute('cx', M.x); document.getElementById('pt-m').setAttribute('cy', M.y);
+            document.getElementById('pt-n').setAttribute('cx', N.x); document.getElementById('pt-n').setAttribute('cy', N.y);
+            document.getElementById('pt-p').setAttribute('cx', P.x); document.getElementById('pt-p').setAttribute('cy', P.y);
+
+            document.getElementById('lbl-m').setAttribute('x', M.x + 10); document.getElementById('lbl-m').setAttribute('y', M.y + 15);
+
+            // Vẽ 3 trung tuyến
+            document.getElementById('line-am').setAttribute('x1', A.x); document.getElementById('line-am').setAttribute('y1', A.y);
+            document.getElementById('line-am').setAttribute('x2', M.x); document.getElementById('line-am').setAttribute('y2', M.y);
+            
+            document.getElementById('line-bn').setAttribute('x1', B.x); document.getElementById('line-bn').setAttribute('y1', B.y);
+            document.getElementById('line-bn').setAttribute('x2', N.x); document.getElementById('line-bn').setAttribute('y2', N.y);
+
+            document.getElementById('line-cp').setAttribute('x1', C.x); document.getElementById('line-cp').setAttribute('y1', C.y);
+            document.getElementById('line-cp').setAttribute('x2', P.x); document.getElementById('line-cp').setAttribute('y2', P.y);
+
+            // Tìm Trọng tâm G
+            const G = {
+                x: (A.x + B.x + C.x) / 3,
+                y: (A.y + B.y + C.y) / 3
+            };
+            document.getElementById('pt-g').setAttribute('cx', G.x);
+            document.getElementById('pt-g').setAttribute('cy', G.y);
+            document.getElementById('lbl-g').setAttribute('x', G.x + 12);
+            document.getElementById('lbl-g').setAttribute('y', G.y - 5);
+
+            // Highlight đoạn AG
+            document.getElementById('line-ag').setAttribute('x1', A.x); document.getElementById('line-ag').setAttribute('y1', A.y);
+            document.getElementById('line-ag').setAttribute('x2', G.x); document.getElementById('line-ag').setAttribute('y2', G.y);
+
+            // Tính toán khoảng cách (pixel)
+            const distAG = Math.sqrt(Math.pow(G.x - A.x, 2) + Math.pow(G.y - A.y, 2));
+            const distGM = Math.sqrt(Math.pow(M.x - G.x, 2) + Math.pow(M.y - G.y, 2));
+            const distAM = distAG + distGM; // Tránh sai số dấu phẩy động
+
+            // In dữ liệu ra Dashboard
+            document.getElementById('val-ag').innerText = formatMessyDecimal(distAG);
+            document.getElementById('val-gm').innerText = formatMessyDecimal(distGM);
+            document.getElementById('val-am').innerText = formatMessyDecimal(distAM);
+
+            // Tính và in tỉ số
+            const ratioAGAM = distAM === 0 ? 0 : distAG / distAM;
+            const ratioGMAM = distAM === 0 ? 0 : distGM / distAM;
+            const ratioAGGM = distGM === 0 ? 0 : distAG / distGM;
+
+            document.getElementById('val-ratio-agam').innerText = ratioAGAM.toFixed(3) + "...";
+            document.getElementById('val-ratio-gmam').innerText = ratioGMAM.toFixed(3) + "...";
+            document.getElementById('val-ratio-aggm').innerText = ratioAGGM.toFixed(3) + "...";
+
+            // Gắn text độ dài trực tiếp lên hình vẽ SVG (ở vị trí trung điểm các đoạn)
+            document.getElementById('lbl-len-ag').textContent = formatMessyDecimal(distAG);
+            document.getElementById('lbl-len-ag').setAttribute('x', (A.x + G.x)/2 + 25);
+            document.getElementById('lbl-len-ag').setAttribute('y', (A.y + G.y)/2);
+
+            document.getElementById('lbl-len-gm').textContent = formatMessyDecimal(distGM);
+            document.getElementById('lbl-len-gm').setAttribute('x', (G.x + M.x)/2 + 25);
+            document.getElementById('lbl-len-gm').setAttribute('y', (G.y + M.y)/2);
+        }
+    </script>
+</body>
+</html>
